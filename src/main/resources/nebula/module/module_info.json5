@@ -1,0 +1,8 @@
+{
+    name: "Nebula",
+    description: [
+        "Built-in Nebula resources",
+    ],
+    authors: "steve6472",
+    version: 1
+}

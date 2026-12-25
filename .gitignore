@@ -34,3 +34,13 @@ build/
 
 ### Mac OS ###
 .DS_Store
+
+### Flare ###
+generated/
+/modules/flare/
+settings/
+latest.log
+latest.log.*
+
+### Nebula ###
+/modules/nebula/
