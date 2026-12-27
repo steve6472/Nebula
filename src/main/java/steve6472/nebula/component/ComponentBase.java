@@ -7,10 +7,7 @@ import steve6472.nebula.component.propertytype.*;
 import steve6472.nebula.view.property.FinalProperty;
 import steve6472.nebula.view.property.Property;
 
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 /**
  * Created by steve6472
@@ -147,6 +144,11 @@ public class ComponentBase
     @Override
     public String toString()
     {
-        return "ComponentBase{" + "properties=" + properties + '}';
+        StringBuilder sb = new StringBuilder();
+        Set<Map.Entry<TypedKey<?>, Property<?>>> entries = properties.entrySet();
+        sb.append(getClass().getSimpleName()).append("{");
+        entries.forEach(entry -> sb.append("\n\t").append(entry.getKey()).append("=").append(entry.getValue()));
+        sb.append("\n}");
+        return sb.toString();
     }
 }

@@ -32,10 +32,10 @@ public interface Properties
         TypedKey<Integer> ROW = new TypedKey<>(key("row"));
 
         TypedKey<Margin> MARGIN = new TypedKey<>(key("margin"));
-        TypedKey<Margin> MARGIN_LEFT = MARGIN.nested("left");
-        TypedKey<Margin> MARGIN_RIGHT = MARGIN.nested("right");
-        TypedKey<Margin> MARGIN_TOP = MARGIN.nested("top");
-        TypedKey<Margin> MARGIN_BOTTOM = MARGIN.nested("bottom");
+        TypedKey<Integer> MARGIN_LEFT = MARGIN.nested("left");
+        TypedKey<Integer> MARGIN_RIGHT = MARGIN.nested("right");
+        TypedKey<Integer> MARGIN_TOP = MARGIN.nested("top");
+        TypedKey<Integer> MARGIN_BOTTOM = MARGIN.nested("bottom");
 
         TypedKey<HorizontalAlignment> HORIZONTAL_ALIGNMENT = new TypedKey<>(key("horizontal_alignment"));
         TypedKey<VerticalAlignment> VERTICAL_ALIGNMENT = new TypedKey<>(key("vertical_alignment"));

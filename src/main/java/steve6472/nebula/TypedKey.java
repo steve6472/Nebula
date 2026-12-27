@@ -11,7 +11,7 @@ import steve6472.core.registry.Key;
  */
 public record TypedKey<T>(Key value)
 {
-    public TypedKey<T> nested(String name)
+    public <O> TypedKey<O> nested(String name)
     {
         return new TypedKey<>(Key.withNamespace(value().namespace(), value().id() + "/" + name));
     }
