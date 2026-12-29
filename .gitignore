@@ -41,6 +41,7 @@ generated/
 settings/
 latest.log
 latest.log.*
+imgui.ini
 
 ### Nebula ###
 /modules/nebula/

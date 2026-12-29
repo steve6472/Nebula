@@ -7,7 +7,6 @@ import steve6472.nebula.component.Properties;
 import steve6472.nebula.component.propertytype.*;
 import steve6472.nebula.view.property.Property;
 
-import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -23,16 +22,16 @@ public class GridLayout extends Panel
     {
         super.defineProperties();
         getPropertyGroup(Properties.Grid.KEY)
-            .register(Properties.Grid.COLUMN_DEFINITIONS, new ArrayList<>(List.of(GridDimension.column(false, true, 1))))
-            .register(Properties.Grid.ROW_DEFINITIONS, new ArrayList<>(List.of(GridDimension.row(false, true, 1))));
+            .register(Properties.Grid.COLUMN_DEFINITIONS, new GridDimensionsList(List.of(GridDimension.column(false, true, 1))))
+            .register(Properties.Grid.ROW_DEFINITIONS, new GridDimensionsList(List.of(GridDimension.row(false, true, 1))));
     }
 
     @Override
-    protected void definePropertiesForChild(ComponentBase component)
+    protected void definePropertiesForChild(ComponentBase child)
     {
-        super.definePropertiesForChild(component);
+        super.definePropertiesForChild(child);
 
-        component.getPropertyGroup(Properties.Layout.KEY)
+        child.getPropertyGroup(Properties.Layout.KEY)
             .register(Properties.Layout.COLUMN, 0)
             .register(Properties.Layout.ROW, 0);
     }
@@ -43,8 +42,8 @@ public class GridLayout extends Panel
         Property<Dimension> width = child.getProperty(Properties.Layout.WIDTH);
         Property<Dimension> height = child.getProperty(Properties.Layout.HEIGHT);
 
-        Property<List<GridDimension>> parentColumns = getProperty(Properties.Grid.COLUMN_DEFINITIONS);
-        Property<List<GridDimension>> parentRows = getProperty(Properties.Grid.ROW_DEFINITIONS);
+        Property<GridDimensionsList> parentColumns = getProperty(Properties.Grid.COLUMN_DEFINITIONS);
+        Property<GridDimensionsList> parentRows = getProperty(Properties.Grid.ROW_DEFINITIONS);
 
         Property<HorizontalAlignment> horizontalAlignment = child.getProperty(Properties.Layout.HORIZONTAL_ALIGNMENT);
         Property<VerticalAlignment> verticalAlignment = child.getProperty(Properties.Layout.VERTICAL_ALIGNMENT);
@@ -54,45 +53,50 @@ public class GridLayout extends Panel
 
         Property<Margin> margin = child.getProperty(Properties.Layout.MARGIN);
 
-        // Sizes in pixels
+        int marginLeft = (int) (margin.get().left().get() * child.actualScale);
+        int marginRight = (int) (margin.get().right().get() * child.actualScale);
+        int marginTop = (int) (margin.get().top().get() * child.actualScale);
+        int marginBottom = (int) (margin.get().bottom().get() * child.actualScale);
+
+        // Sizes in pixels, scaled with scale
         int[] actualColums = actualGridSizes(parentColumns, actualWidth);
         int[] actualRows = actualGridSizes(parentRows, actualHeight);
 
-        int columsIndex = Math.clamp(column.get(), 0, actualColums.length);
-        int rowsIndex = Math.clamp(row.get(), 0, actualRows.length);
+        int columsIndex = Math.clamp(column.get(), 0, actualColums.length - 1);
+        int rowsIndex = Math.clamp(row.get(), 0, actualRows.length - 1);
 
         int columnOffset = getGridOffset(actualColums, columsIndex);
         int rowOffset = getGridOffset(actualRows, rowsIndex);
 
         if (width.get().isAuto())
         {
-            child.actualWidth = actualColums[columsIndex] - (margin.get().left().get() + margin.get().right().get());
+            child.actualWidth = actualColums[columsIndex] - (marginLeft + marginRight);
         } else
         {
-            child.actualWidth = width.get().value();
+            child.actualWidth = (int) (width.get().value() * child.actualScale);
         }
 
         if (height.get().isAuto())
         {
-            child.actualHeight = actualRows[rowsIndex] - (margin.get().top().get() + margin.get().bottom().get());
+            child.actualHeight = actualRows[rowsIndex] - (marginTop + marginBottom);
         } else
         {
-            child.actualHeight = height.get().value();
+            child.actualHeight = (int) (height.get().value() * child.actualScale);
         }
 
-        child.actualX = switch (horizontalAlignment.get())
+        child.actualX = actualX + (switch (horizontalAlignment.get())
         {
-            case LEFT -> columnOffset + margin.get().left().get();
-            case CENTER, STRETCH -> columnOffset + margin.get().left().get() - margin.get().right().get() + (actualColums[columsIndex] - child.actualWidth) / 2;
-            case RIGHT -> columnOffset - margin.get().right().get() + actualColums[columsIndex] - child.actualWidth;
-        };
+            case LEFT -> columnOffset + marginLeft;
+            case CENTER, STRETCH -> columnOffset + marginLeft - marginRight + (actualColums[columsIndex] - child.actualWidth) / 2;
+            case RIGHT -> columnOffset - marginRight + actualColums[columsIndex] - child.actualWidth;
+        });
 
-        child.actualY = switch (verticalAlignment.get())
+        child.actualY = actualY + (switch (verticalAlignment.get())
         {
-            case TOP -> rowOffset + margin.get().top().get();
-            case CENTER, STRETCH -> rowOffset + margin.get().top().get() - margin.get().bottom().get() + (actualRows[rowsIndex] - child.actualHeight) / 2;
-            case BOTTOM -> rowOffset - margin.get().bottom().get() + actualRows[rowsIndex] - child.actualHeight;
-        };
+            case TOP -> rowOffset + marginTop;
+            case CENTER, STRETCH -> rowOffset + marginTop - marginBottom + (actualRows[rowsIndex] - child.actualHeight) / 2;
+            case BOTTOM -> rowOffset - marginBottom + actualRows[rowsIndex] - child.actualHeight;
+        });
     }
 
     private int getGridOffset(int[] actual, int index)
@@ -106,28 +110,28 @@ public class GridLayout extends Panel
         return offset;
     }
 
-    protected int[] actualGridSizes(Property<List<GridDimension>> parent, int budget)
+    protected int[] actualGridSizes(Property<GridDimensionsList> parent, int budget)
     {
-        int[] actual = new int[parent.get().size()];
+        int[] actual = new int[parent.get().list().size()];
         int starBudget = budget;
         int stars = 0;
 
-        for (int i = 0; i < parent.get().size(); i++)
+        for (int i = 0; i < parent.get().list().size(); i++)
         {
-            GridDimension gridDimension = parent.get().get(i);
+            GridDimension gridDimension = parent.get().list().get(i);
             if (gridDimension.isAbsolute())
             {
-                actual[i] = gridDimension.value();
-                starBudget -= gridDimension.value();
+                actual[i] = (int) (gridDimension.value() * actualScale);
+                starBudget -= (int) (gridDimension.value() * actualScale);
             } else if (gridDimension.isStar())
             {
                 stars += gridDimension.value();
             }
         }
 
-        for (int i = 0; i < parent.get().size(); i++)
+        for (int i = 0; i < parent.get().list().size(); i++)
         {
-            GridDimension gridDimension = parent.get().get(i);
+            GridDimension gridDimension = parent.get().list().get(i);
             if (gridDimension.isStar())
             {
                 double star = (double) gridDimension.value() / stars;

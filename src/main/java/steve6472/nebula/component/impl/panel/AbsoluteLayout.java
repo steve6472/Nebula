@@ -15,10 +15,10 @@ import steve6472.nebula.view.property.Property;
 public class AbsoluteLayout extends Panel
 {
     @Override
-    protected void definePropertiesForChild(ComponentBase component)
+    protected void definePropertiesForChild(ComponentBase child)
     {
-        super.definePropertiesForChild(component);
-        component.getPropertyGroup(Properties.Layout.KEY)
+        super.definePropertiesForChild(child);
+        child.getPropertyGroup(Properties.Layout.KEY)
             .register(Properties.Layout.LEFT, 0)
             .register(Properties.Layout.TOP, 0);
     }
@@ -32,9 +32,12 @@ public class AbsoluteLayout extends Panel
         Property<Dimension> width = child.getProperty(Properties.Layout.WIDTH);
         Property<Dimension> height = child.getProperty(Properties.Layout.HEIGHT);
 
-        child.actualX = top.get() + margin.get().top().get();
-        child.actualY = left.get() + margin.get().left().get();
+        child.actualX = actualX + (int) ((left.get() + margin.get().left().get()) * child.actualScale);
+        child.actualY = actualY + (int) ((top.get() + margin.get().top().get()) * child.actualScale);
         child.actualWidth = width.get().isAuto() ? actualWidth : width.get().value();
         child.actualHeight = height.get().isAuto() ? actualHeight : height.get().value();
+
+        child.actualWidth = (int) (child.actualWidth * child.actualScale);
+        child.actualHeight = (int) (child.actualHeight * child.actualScale);
     }
 }

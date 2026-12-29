@@ -36,7 +36,7 @@ public class Panel extends ComponentBase
             return;
 
         Vector3f tint = new Vector3f(ColorUtil.getRed(backgroundInt.value) / 255f, ColorUtil.getGreen(backgroundInt.value) / 255f, ColorUtil.getBlue(backgroundInt.value) / 255f);
-        render.renderRectangle(0, 0, actualWidth, actualHeight, tint);
+        render.renderRectangle(actualX, actualY, actualWidth, actualHeight, tint);
 
         super.render(render);
     }

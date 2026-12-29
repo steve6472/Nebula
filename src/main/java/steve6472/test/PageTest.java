@@ -2,6 +2,7 @@ package steve6472.test;
 
 import steve6472.nebula.component.ComponentBase;
 import steve6472.nebula.component.Properties;
+import steve6472.nebula.component.impl.panel.AbsoluteLayout;
 import steve6472.nebula.component.impl.panel.GridLayout;
 import steve6472.nebula.component.impl.shape.Rectangle;
 import steve6472.nebula.component.propertytype.*;
@@ -14,13 +15,16 @@ import steve6472.nebula.component.propertytype.*;
  */
 public class PageTest
 {
-    public ComponentBase setupPage(ComponentBase screen)
+    public void setupPage(ComponentBase screen)
     {
+        screen.getProperty(Properties.Appearance.SCALE).set(new Scale(false, 1d));
+
         ComponentBase page = new GridLayout();
         screen.addComponent(page);
-        page.getProperty(Properties.Grid.COLUMN_DEFINITIONS).get().add(GridDimension.column(false, true, 1));
-        page.getProperty(Properties.Grid.COLUMN_DEFINITIONS).get().add(GridDimension.column(false, true, 2));
-        page.getProperty(Properties.Grid.ROW_DEFINITIONS).get().addFirst(GridDimension.column(false, false, 50));
+        page.getProperty(Properties.Grid.COLUMN_DEFINITIONS).get().list().add(GridDimension.column(false, true, 1));
+        page.getProperty(Properties.Grid.COLUMN_DEFINITIONS).get().list().add(GridDimension.column(false, true, 2));
+        page.getProperty(Properties.Grid.ROW_DEFINITIONS).get().list().addFirst(GridDimension.column(false, false, 50));
+        page.getProperty(Properties.Grid.ROW_DEFINITIONS).get().list().add(GridDimension.column(false, false, 50));
         page.getProperty(Properties.Appearance.BACKGROUND).set(new ARGB(0xff506070));
 
         Rectangle rectangle = new Rectangle();
@@ -35,7 +39,7 @@ public class PageTest
         rectangle.getProperty(Properties.Layout.HORIZONTAL_ALIGNMENT).set(HorizontalAlignment.LEFT);
         rectangle.getProperty(Properties.Layout.VERTICAL_ALIGNMENT).set(VerticalAlignment.BOTTOM);
         rectangle.getProperty(Properties.Layout.MARGIN).get().setUniform(10);
-        System.out.println(rectangle);
+//        rectangle.getProperty(Properties.Appearance.SCALE).set(new Scale(false, 0.5));
 
         /*
          * Test all alignments in the first column, second row
@@ -54,6 +58,9 @@ public class PageTest
         {
             for (VerticalAlignment verticalAlignment : VerticalAlignment.values())
             {
+                if (horizontalAlignment == HorizontalAlignment.STRETCH || verticalAlignment == VerticalAlignment.STRETCH)
+                    continue;
+
                 Rectangle testTangle = new Rectangle();
                 page.addComponent(testTangle);
 
@@ -69,6 +76,31 @@ public class PageTest
             }
         }
 
-        return page;
+        AbsoluteLayout absoluteLayout = new AbsoluteLayout();
+        page.addComponent(absoluteLayout);
+
+        absoluteLayout.getProperty(Properties.Layout.COLUMN).set(2);
+        absoluteLayout.getProperty(Properties.Layout.ROW).set(1);
+        absoluteLayout.getProperty(Properties.Appearance.BACKGROUND).set(new ARGB(0xff606060));
+        absoluteLayout.getProperty(Properties.Appearance.SCALE).set(new Scale(false, 1d));
+
+        Rectangle scaledRectangle = new Rectangle();
+        absoluteLayout.addComponent(scaledRectangle);
+
+//        scaledRectangle.getProperty(Properties.Appearance.SCALE).set(new Scale(false, 0.5d));
+        scaledRectangle.getProperty(Properties.Layout.WIDTH).set(Dimension.width(false, 50));
+        scaledRectangle.getProperty(Properties.Layout.HEIGHT).set(Dimension.height(false, 20));
+        scaledRectangle.getProperty(Properties.Appearance.THICKNESS).set(2);
+        scaledRectangle.getProperty(Properties.Layout.LEFT).set(6);
+        scaledRectangle.getProperty(Properties.Layout.TOP).set(6);
+
+        AbsoluteLayout nestedLayout = new AbsoluteLayout();
+        absoluteLayout.addComponent(nestedLayout);
+
+        nestedLayout.getProperty(Properties.Layout.WIDTH).set(Dimension.width(false, 100));
+        nestedLayout.getProperty(Properties.Layout.HEIGHT).set(Dimension.height(false, 100));
+        nestedLayout.getProperty(Properties.Layout.LEFT).set(100);
+        nestedLayout.getProperty(Properties.Layout.TOP).set(20);
+        nestedLayout.getProperty(Properties.Appearance.BACKGROUND).set(new ARGB(0xff303030));
     }
 }

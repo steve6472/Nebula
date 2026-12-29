@@ -1,6 +1,7 @@
 package steve6472.nebula.component.propertytype;
 
 import steve6472.nebula.component.NestedPropertyBuilder;
+import steve6472.nebula.view.property.ChildProperty;
 import steve6472.nebula.view.property.Property;
 
 import java.util.Map;
@@ -22,10 +23,10 @@ public final class Margin implements NestedProperties
 
     public Margin()
     {
-        this.left = new Property<>(0);
-        this.right = new Property<>(0);
-        this.top = new Property<>(0);
-        this.bottom = new Property<>(0);
+        this.left = new ChildProperty<>(0);
+        this.right = new ChildProperty<>(0);
+        this.top = new ChildProperty<>(0);
+        this.bottom = new ChildProperty<>(0);
         this.ratio = Ratio.UNIFORM;
     }
 

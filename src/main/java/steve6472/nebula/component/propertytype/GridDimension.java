@@ -11,7 +11,7 @@ import java.util.List;
  * Project: Nebula <br>
  *
  */
-public record GridDimension(boolean isAuto, boolean isStar, int value, TypedKey<List<GridDimension>> type)
+public record GridDimension(boolean isAuto, boolean isStar, int value, TypedKey<GridDimensionsList> type)
 {
     public static GridDimension column(boolean isAuto, boolean isStar, int value)
     {

@@ -47,6 +47,7 @@ public interface Properties
 
         TypedKey<Visibility> VISIBILITY = new TypedKey<>(key("visibility"));
         TypedKey<ARGB> BACKGROUND = new TypedKey<>(key("background"));
+        TypedKey<Scale> SCALE = new TypedKey<>(key("scale"));
 
         TypedKey<ARGB> FILL = new TypedKey<>(key("fill"));
         TypedKey<ARGB> STROKE = new TypedKey<>(key("stroke"));
@@ -57,7 +58,14 @@ public interface Properties
     {
         Key KEY = key("grid");
 
-        TypedKey<List<GridDimension>> COLUMN_DEFINITIONS = new TypedKey<>(key("column_definitions"));
-        TypedKey<List<GridDimension>> ROW_DEFINITIONS = new TypedKey<>(key("row_definitions"));
+        TypedKey<GridDimensionsList> COLUMN_DEFINITIONS = new TypedKey<>(key("column_definitions"));
+        TypedKey<GridDimensionsList> ROW_DEFINITIONS = new TypedKey<>(key("row_definitions"));
+    }
+
+    interface Common
+    {
+        Key KEY = key("common");
+
+        TypedKey<String> NAME = new TypedKey<>(key("name"));
     }
 }

@@ -2,8 +2,11 @@ package steve6472.nebula.component;
 
 import steve6472.nebula.TypedKey;
 import steve6472.nebula.component.propertytype.NestedProperties;
+import steve6472.nebula.view.property.ChildProperty;
+import steve6472.nebula.view.property.FinalProperty;
 import steve6472.nebula.view.property.Property;
 
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -34,10 +37,13 @@ public class PropertyGroup
             Map<String, Property<?>> nestedProperties = np.getNestedProperties();
             nestedProperties.forEach((name, nestedProperty) ->
             {
-                TypedKey<?> nestedKey = key.nested(name);
+                if (!(nestedProperty instanceof ChildProperty<?>))
+                    throw new IllegalArgumentException("Nested properties need to have the child properties of ChildProperty type");
+
+                TypedKey<Object> nestedKey = key.nested(name);
                 propertyMap.put(nestedKey, nestedProperty);
                 //noinspection unchecked
-                component.registerProperty((TypedKey<Object>) nestedKey, (Property<Object>) nestedProperty);
+                component.registerProperty(nestedKey, (Property<Object>) nestedProperty);
             });
         }
         return this;
@@ -45,7 +51,14 @@ public class PropertyGroup
 
     public <T> PropertyGroup register(TypedKey<T> key, T propertyValue)
     {
-        Property<T> property = new Property<>(propertyValue);
+        Property<T> property;
+        if (propertyValue instanceof NestedProperties)
+        {
+            property = new FinalProperty<>(propertyValue);
+        } else
+        {
+            property = new Property<>(propertyValue);
+        }
         return register(key, property);
     }
 
@@ -53,5 +66,12 @@ public class PropertyGroup
     {
         //noinspection unchecked
         return (Property<T>) propertyMap.get(key);
+    }
+
+    /// Returns an immutable copy of properties.
+    /// The properties themselves can still be edited.
+    public Map<TypedKey<?>, Property<?>> getProperties()
+    {
+        return Collections.unmodifiableMap(propertyMap);
     }
 }

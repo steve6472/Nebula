@@ -26,6 +26,7 @@ public class ComponentBase
     private ComponentBase parent;
 
     public int actualX, actualY, actualWidth, actualHeight;
+    public double actualScale;
 
     public ComponentBase()
     {
@@ -53,6 +54,19 @@ public class ComponentBase
      * Dimensions update
      */
 
+    protected void updateChildScale(ComponentBase child)
+    {
+        Property<Scale> childScale = child.getProperty(Properties.Appearance.SCALE);
+
+        if (childScale.get().isAuto())
+        {
+            child.actualScale = actualScale;
+        } else
+        {
+            child.actualScale = childScale.get().value() * actualScale;
+        }
+    }
+
     protected void updateChildDimensions(ComponentBase child)
     {
         Property<Dimension> width = child.getProperty(Properties.Layout.WIDTH);
@@ -60,24 +74,19 @@ public class ComponentBase
 
         child.actualWidth = width.get().isAuto() ? actualWidth : width.get().value();
         child.actualHeight = height.get().isAuto() ? actualHeight : height.get().value();
-
-        updateChildrenDimensions(child);
     }
 
     public void updateDimensions()
     {
-        updateChildrenDimensions(this);
         for (ComponentBase child : getChildren())
         {
-            updateChildrenDimensions(child);
+            updateChildScale(child);
+            updateChildDimensions(child);
         }
-    }
 
-    private void updateChildrenDimensions(ComponentBase childrenOf)
-    {
-        for (ComponentBase childChild : childrenOf.getChildren())
+        for (ComponentBase child : getChildren())
         {
-            childrenOf.updateChildDimensions(childChild);
+            child.updateDimensions();
         }
     }
 
@@ -105,17 +114,20 @@ public class ComponentBase
         getPropertyGroup(Properties.Layout.KEY)
             .register(Properties.Layout.WIDTH, Dimension.width(true, 16 * 70))
             .register(Properties.Layout.HEIGHT, Dimension.height(true, 9 * 70))
-            .register(Properties.Layout.MARGIN, new FinalProperty<>(new Margin()))
+            .register(Properties.Layout.MARGIN, new Margin())
             .register(Properties.Layout.HORIZONTAL_ALIGNMENT, HorizontalAlignment.STRETCH)
             .register(Properties.Layout.VERTICAL_ALIGNMENT, VerticalAlignment.STRETCH);
 
         getPropertyGroup(Properties.Appearance.KEY)
-            .register(Properties.Appearance.VISIBILITY, Visibility.VISIBLE);
+            .register(Properties.Appearance.VISIBILITY, Visibility.VISIBLE)
+            .register(Properties.Appearance.SCALE, new Scale(true, 1d));
+
+        getPropertyGroup(Properties.Common.KEY)
+            .register(Properties.Common.NAME, getClass().getSimpleName());
     }
 
-    protected void definePropertiesForChild(ComponentBase component)
+    protected void definePropertiesForChild(ComponentBase child)
     {
-
     }
 
     /// Gets existing or creates new property group with given key
@@ -141,6 +153,20 @@ public class ComponentBase
             throw new IllegalStateException("Property '" + key + "' already exists in this property group");
     }
 
+    /// Returns an immutable copy of properties.
+    /// The properties themselves can still be edited.
+    public Map<TypedKey<?>, Property<?>> getProperties()
+    {
+        return Collections.unmodifiableMap(properties);
+    }
+
+    /// Returns an immutable copy of property groups.
+    /// The property groups themselves can still be edited.
+    public Map<Key, PropertyGroup> getPropertyGroups()
+    {
+        return Collections.unmodifiableMap(propertyGroups);
+    }
+
     @Override
     public String toString()
     {
@@ -149,6 +175,13 @@ public class ComponentBase
         sb.append(getClass().getSimpleName()).append("{");
         entries.forEach(entry -> sb.append("\n\t").append(entry.getKey()).append("=").append(entry.getValue()));
         sb.append("\n}");
+        sb.append("\nactual{\n");
+        sb.append("\t").append("X").append("=").append(actualX).append("\n");
+        sb.append("\t").append("Y").append("=").append(actualY).append("\n");
+        sb.append("\t").append("Width").append("=").append(actualWidth).append("\n");
+        sb.append("\t").append("Height").append("=").append(actualHeight).append("\n");
+        sb.append("\t").append("Scale").append("=").append(actualScale).append("\n");
+        sb.append("}");
         return sb.toString();
     }
 }

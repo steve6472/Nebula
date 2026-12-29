@@ -43,7 +43,7 @@ public class Shape extends ComponentBase
         {
             Vector3f strokeTint = new Vector3f(ColorUtil.getRed(stroke.get().value) / 255f, ColorUtil.getGreen(stroke.get().value) / 255f, ColorUtil.getBlue(stroke.get().value) / 255f);
 
-            int thicc = thickness.get();
+            int thicc = (int) (thickness.get() * actualScale);
 
             // Top
             render.renderRectangle(actualX, actualY, actualWidth, thicc, strokeTint);

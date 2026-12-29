@@ -8,6 +8,7 @@ import steve6472.flare.core.FlareApp;
 import steve6472.flare.core.FrameInfo;
 import steve6472.flare.core.Setup;
 import steve6472.flare.input.KeybindUpdater;
+import steve6472.nebula.ImGuiDebug;
 import steve6472.nebula.Nebula;
 import steve6472.nebula.NebulaRenderSystem;
 import steve6472.nebula.component.Properties;
@@ -72,9 +73,12 @@ class TestApp extends FlareApp
         if (reloadPage)
         {
             pageTest.setupPage(Nebula.SCREEN);
+            ImGuiDebug.reload();
         }
 
         Nebula.SCREEN.updateDimensions();
+
+        ImGuiDebug.render();
 
         if (TestKeybinds.RELOAD.isActive())
         {
