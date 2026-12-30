@@ -1,6 +1,7 @@
 package steve6472.nebula.component.impl.panel;
 
 import org.joml.Vector3f;
+import org.joml.Vector4f;
 import steve6472.core.util.ColorUtil;
 import steve6472.nebula.NebulaConstants;
 import steve6472.nebula.NebulaRenderSystem;
@@ -35,8 +36,7 @@ public class Panel extends ComponentBase
         if (backgroundInt.value == 0)
             return;
 
-        Vector3f tint = new Vector3f(ColorUtil.getRed(backgroundInt.value) / 255f, ColorUtil.getGreen(backgroundInt.value) / 255f, ColorUtil.getBlue(backgroundInt.value) / 255f);
-        render.renderRectangle(actualX, actualY, actualWidth, actualHeight, tint);
+        render.renderRectangle(actualX, actualY, actualWidth, actualHeight, backgroundInt.value);
 
         super.render(render);
     }

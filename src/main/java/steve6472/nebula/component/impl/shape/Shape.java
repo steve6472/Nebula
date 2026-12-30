@@ -1,9 +1,5 @@
 package steve6472.nebula.component.impl.shape;
 
-import org.joml.Vector2i;
-import org.joml.Vector3f;
-import org.joml.Vector4i;
-import steve6472.core.util.ColorUtil;
 import steve6472.nebula.NebulaRenderSystem;
 import steve6472.nebula.component.ComponentBase;
 import steve6472.nebula.component.Properties;
@@ -35,24 +31,20 @@ public class Shape extends ComponentBase
         Property<ARGB> stroke = getProperty(Properties.Appearance.STROKE);
         Property<Integer> thickness = getProperty(Properties.Appearance.THICKNESS);
 
-        Vector3f fillTint = new Vector3f(ColorUtil.getRed(fill.get().value) / 255f, ColorUtil.getGreen(fill.get().value) / 255f, ColorUtil.getBlue(fill.get().value) / 255f);
-
-        render.renderRectangle(actualX, actualY, actualWidth, actualHeight, fillTint);
+        render.renderRectangle(actualX, actualY, actualWidth, actualHeight, fill.get().value);
 
         if (thickness.orElse(0) > 0)
         {
-            Vector3f strokeTint = new Vector3f(ColorUtil.getRed(stroke.get().value) / 255f, ColorUtil.getGreen(stroke.get().value) / 255f, ColorUtil.getBlue(stroke.get().value) / 255f);
-
             int thicc = (int) (thickness.get() * actualScale);
 
             // Top
-            render.renderRectangle(actualX, actualY, actualWidth, thicc, strokeTint);
+            render.renderRectangle(actualX, actualY, actualWidth, thicc, stroke.get().value);
             // Left
-            render.renderRectangle(actualX, actualY, thicc, actualHeight, strokeTint);
+            render.renderRectangle(actualX, actualY, thicc, actualHeight, stroke.get().value);
             // Right
-            render.renderRectangle(actualX + actualWidth - thicc, actualY, thicc, actualHeight, strokeTint);
+            render.renderRectangle(actualX + actualWidth - thicc, actualY, thicc, actualHeight, stroke.get().value);
             // Bottom
-            render.renderRectangle(actualX, actualY + actualHeight - thicc, actualWidth, thicc, strokeTint);
+            render.renderRectangle(actualX, actualY + actualHeight - thicc, actualWidth, thicc, stroke.get().value);
         }
 
         super.render(render);

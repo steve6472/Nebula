@@ -1,14 +1,15 @@
 package steve6472.nebula;
 
+import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.lwjgl.system.MemoryStack;
+import org.lwjgl.vulkan.VkRect2D;
 import steve6472.core.log.Log;
 import steve6472.core.registry.Key;
 import steve6472.flare.Camera;
 import steve6472.flare.FlareConstants;
 import steve6472.flare.MasterRenderer;
 import steve6472.flare.core.FrameInfo;
-import steve6472.flare.pipeline.Pipelines;
 import steve6472.flare.registry.BuiltInFlareRegistries;
 import steve6472.flare.render.common.CommonBuilder;
 import steve6472.flare.render.common.CommonRenderSystem;
@@ -16,7 +17,6 @@ import steve6472.flare.render.common.FlightFrame;
 import steve6472.flare.struct.Struct;
 import steve6472.flare.struct.def.SBO;
 import steve6472.flare.struct.def.UBO;
-import steve6472.flare.struct.def.Vertex;
 import steve6472.flare.ui.textures.SpriteEntry;
 
 import java.nio.LongBuffer;
@@ -39,28 +39,32 @@ public class NebulaRenderSystem extends CommonRenderSystem
     private static final int SPRITE_ENTRIES_INDEX = 1;
     private static final int VERTEX_BUFFER_INDEX = 2;
     private final List<Struct> structList = new ArrayList<>(512);
-    private float depth = 0;
 
     public NebulaRenderSystem(MasterRenderer masterRenderer)
     {
         super(masterRenderer,
-            Pipelines.UI_TEXTURE,
+            NebulaPipelines.NEBULA_UI,
             CommonBuilder.create()
                 .entryImage(BuiltInFlareRegistries.ATLAS.get(FlareConstants.ATLAS_UI).orElseThrow().value().getSampler())
                 .entrySBO(SBO.SPRITE_ENTRIES.sizeof(), VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT, VK_SHADER_STAGE_FRAGMENT_BIT)
-                .vertexBuffer(Vertex.POS3F_COL3F_DATA3F.sizeof(), 32768 * 4, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT)
+                .vertexBuffer(NebulaPipelines.NEBUA_UI_FORMAT.sizeof(), 32768 * 4, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT)
                 .postCreation(ff -> ff.getBuffer(SPRITE_ENTRIES_INDEX).writeToBuffer(SBO.SPRITE_ENTRIES::memcpy, updateUITextures())));
     }
 
     @Override
     protected void render(FlightFrame flightFrame, FrameInfo frameInfo, MemoryStack stack)
     {
-        depth = -1f;
-
         if (Nebula.SCREEN != null)
             Nebula.SCREEN.render(this);
 
         flightFrame.getBuffer(VERTEX_BUFFER_INDEX).writeToBuffer(vertex()::memcpy, structList);
+        int windowWidth = getMasterRenderer().getWindow().getWidth();
+        int windowHeight = getMasterRenderer().getWindow().getHeight();
+
+        VkRect2D.Buffer scissor = VkRect2D.calloc(1, stack);
+        scissor.offset().set(0, 0);
+        scissor.extent().set(windowWidth, windowHeight);
+        vkCmdSetScissor(frameInfo.commandBuffer(), 0, scissor);
 
         LongBuffer vertexBuffers = stack.longs(flightFrame.getBuffer(VERTEX_BUFFER_INDEX).getBuffer());
         LongBuffer offsets = stack.longs(0);
@@ -73,14 +77,10 @@ public class NebulaRenderSystem extends CommonRenderSystem
     @Override
     protected void setupCameraUbo(FlightFrame flightFrame, Camera camera)
     {
-        Camera orthoCamera = new Camera();
         int windowWidth = getMasterRenderer().getWindow().getWidth();
         int windowHeight = getMasterRenderer().getWindow().getHeight();
 
-        orthoCamera.setOrthographicProjection(0, windowWidth, 0, windowHeight, 0f, 1f);
-        orthoCamera.setViewYXZ(new Vector3f(0, 0, 0), new Vector3f(0, 0, 0));
-
-        Struct globalUBO = UBO.GLOBAL_CAMERA_UBO.create(orthoCamera.getProjectionMatrix(), orthoCamera.getViewMatrix());
+        Struct globalUBO = UBO.GLOBAL_CAMERA_UBO.create(new Matrix4f().ortho(0, windowWidth, windowHeight, 0, 1, 0), new Matrix4f());
         int singleInstanceSize = UBO.GLOBAL_CAMERA_UBO.sizeof() / UBO.GLOBAL_CAMERA_MAX_COUNT;
 
         flightFrame.cameraUbo.writeToBuffer(UBO.GLOBAL_CAMERA_UBO::memcpy, List.of(globalUBO), singleInstanceSize, singleInstanceSize * camera.cameraIndex);
@@ -114,7 +114,7 @@ public class NebulaRenderSystem extends CommonRenderSystem
         int x, int y,
         int width, int height,
         int pixelWidth, int pixelHeight,
-        Vector3f tint,
+        int tint,
         SpriteEntry texture)
     {
         int index;
@@ -126,14 +126,12 @@ public class NebulaRenderSystem extends CommonRenderSystem
             index = texture.index();
         }
 
-        float zIndex = depth;
-        depth += 0.00001f;
 
         // Define base vertices
-        Vector3f vtl = new Vector3f(x, y , zIndex);
-        Vector3f vbl = new Vector3f(x, y + height, zIndex);
-        Vector3f vbr = new Vector3f(x + width, y + height, zIndex);
-        Vector3f vtr = new Vector3f(x + width, y, zIndex);
+        Vector3f vtl = new Vector3f(x, y , 0);
+        Vector3f vbl = new Vector3f(x, y + height, 0);
+        Vector3f vbr = new Vector3f(x + width, y + height, 0);
+        Vector3f vtr = new Vector3f(x + width, y, 0);
         //noinspection SuspiciousNameCombination
         Vector3f vertexData = new Vector3f(index, pixelWidth, pixelHeight);
 
@@ -149,7 +147,7 @@ public class NebulaRenderSystem extends CommonRenderSystem
     public final void renderSprite(
         int x, int y,
         int width, int height,
-        Vector3f tint,
+        int tint,
         Key texture)
     {
         renderSprite(x, y, width, height, width, height, tint, getTextureEntry(texture));
@@ -158,14 +156,14 @@ public class NebulaRenderSystem extends CommonRenderSystem
     public final void renderRectangle(
         int x, int y,
         int width, int height,
-        Vector3f tint)
+        int tint)
     {
         renderSprite(x, y, width, height, width, height, tint, getTextureEntry(NebulaConstants.PIXEL));
     }
 
-    public final void vertex(Vector3f position, Vector3f tint, Vector3f data)
+    public final void vertex(Vector3f position, int tint, Vector3f data)
     {
-        structList.add(Vertex.POS3F_COL3F_DATA3F.create(position, tint, data));
+        structList.add(NebulaPipelines.NEBUA_UI_FORMAT.create(position, tint, data));
     }
 
     private static Struct updateUITextures()

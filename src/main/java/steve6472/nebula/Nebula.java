@@ -19,6 +19,8 @@ public class Nebula
     /*
      *
      * Property: TODO: some "OverrideMode" with NONE, STYLE, TEMPLATE?
+     *
+     * make styles and templates, then binding, then saving
      */
 
     /// Should be called before Flare.start()

@@ -169,7 +169,7 @@ public class ImGuiDebug
 //                .addRect(component.actualX, component.actualY, component.actualX + component.actualWidth, component.actualY + component.actualHeight, 0xff000000, 0, 2f);
         }
 
-        if (ImGui.isItemClicked() &&!ImGui.isItemToggledOpen())
+        if (ImGui.isItemClicked() && !ImGui.isItemToggledOpen())
             explorerSelected = component;
 
         if (isOpen)

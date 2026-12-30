@@ -1,6 +1,6 @@
 package steve6472.nebula.component.impl.panel;
 
-import org.joml.Vector3f;
+import org.joml.Vector4f;
 import steve6472.nebula.NebulaRenderSystem;
 import steve6472.nebula.component.ComponentBase;
 import steve6472.nebula.component.Properties;
@@ -147,7 +147,7 @@ public class GridLayout extends Panel
     {
         super.render(render);
 
-        Vector3f strokeTint = new Vector3f(0, 0, 0);
+        int strokeTint = 0xff000000;
 
         int[] actualColumns = actualGridSizes(getProperty(Properties.Grid.COLUMN_DEFINITIONS), actualWidth);
         int[] actualRows = actualGridSizes(getProperty(Properties.Grid.ROW_DEFINITIONS), actualHeight);

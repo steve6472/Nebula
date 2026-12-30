@@ -4,7 +4,6 @@ import steve6472.core.registry.Key;
 import steve6472.nebula.NebulaRenderSystem;
 import steve6472.nebula.TypedKey;
 import steve6472.nebula.component.propertytype.*;
-import steve6472.nebula.view.property.FinalProperty;
 import steve6472.nebula.view.property.Property;
 
 import java.util.*;
