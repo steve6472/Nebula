@@ -4,8 +4,6 @@ import steve6472.core.registry.Key;
 import steve6472.nebula.TypedKey;
 import steve6472.nebula.component.propertytype.*;
 
-import java.util.List;
-
 import static steve6472.nebula.NebulaConstants.key;
 
 /**
@@ -16,6 +14,13 @@ import static steve6472.nebula.NebulaConstants.key;
  */
 public interface Properties
 {
+    interface ContentPresenter
+    {
+        Key KEY = key("content_presenter");
+
+        TypedKey<String> CONTENT = new TypedKey<>(key("content"));
+    }
+
     interface Layout
     {
         Key KEY = key("layout");
@@ -67,5 +72,12 @@ public interface Properties
         Key KEY = key("common");
 
         TypedKey<String> NAME = new TypedKey<>(key("name"));
+    }
+
+    interface Text
+    {
+        Key KEY = key("text");
+
+        TypedKey<steve6472.flare.ui.font.render.Text> TEXT = new TypedKey<>(key("text"));
     }
 }

@@ -1,6 +1,5 @@
 package steve6472.nebula.component.impl.panel;
 
-import org.joml.Vector4f;
 import steve6472.nebula.NebulaRenderSystem;
 import steve6472.nebula.component.ComponentBase;
 import steve6472.nebula.component.Properties;

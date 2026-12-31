@@ -39,6 +39,15 @@ public class ComponentBase
         component.parent = this;
     }
 
+    public void setParent(ComponentBase parent)
+    {
+        if (this.parent != null)
+            throw new IllegalStateException("no moving...");
+        this.parent = parent;
+
+        // TODO: moving will require removing added properties by layouts and re-setting the parent
+    }
+
     public ComponentBase getParent()
     {
         return parent;
@@ -73,6 +82,8 @@ public class ComponentBase
 
         child.actualWidth = width.get().isAuto() ? actualWidth : width.get().value();
         child.actualHeight = height.get().isAuto() ? actualHeight : height.get().value();
+        child.actualX = actualX;
+        child.actualY = actualY;
     }
 
     public void updateDimensions()
@@ -101,7 +112,7 @@ public class ComponentBase
 
     protected void renderChildren(NebulaRenderSystem render)
     {
-        children.forEach(child -> child.render(render));
+        getChildren().forEach(child -> child.render(render));
     }
 
     //                  //

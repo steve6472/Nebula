@@ -8,9 +8,12 @@ import steve6472.flare.core.FlareApp;
 import steve6472.flare.core.FrameInfo;
 import steve6472.flare.core.Setup;
 import steve6472.flare.input.KeybindUpdater;
+import steve6472.flare.render.UIFontRender;
+import steve6472.flare.render.UILineRender;
 import steve6472.nebula.ImGuiDebug;
 import steve6472.nebula.Nebula;
 import steve6472.nebula.NebulaRenderSystem;
+import steve6472.nebula.NebulaUIFontRender;
 import steve6472.nebula.component.Properties;
 import steve6472.nebula.component.impl.Screen;
 import steve6472.nebula.component.propertytype.Dimension;
@@ -47,6 +50,8 @@ class TestApp extends FlareApp
     protected void createRenderSystems()
     {
         addRenderSystem(new NebulaRenderSystem(masterRenderer()));
+        addRenderSystem(new UIFontRender(masterRenderer(), new NebulaUIFontRender()));
+        addRenderSystem(new UILineRender(masterRenderer(), new DebugUILines()));
     }
 
     @Override

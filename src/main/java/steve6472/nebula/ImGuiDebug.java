@@ -6,14 +6,29 @@ import imgui.ImVec2;
 import imgui.flag.*;
 import imgui.type.ImBoolean;
 import imgui.type.ImString;
+import steve6472.core.setting.BoolSetting;
+import steve6472.core.setting.Setting;
 import steve6472.core.util.ColorUtil;
 import steve6472.flare.FlareConstants;
+import steve6472.flare.registry.BuiltInFlareRegistries;
+import steve6472.flare.ui.font.render.*;
 import steve6472.nebula.component.ComponentBase;
+import steve6472.nebula.component.HiddenComponent;
 import steve6472.nebula.component.Properties;
 import steve6472.nebula.component.impl.Screen;
+import steve6472.nebula.component.impl.TextComponent;
+import steve6472.nebula.component.impl.button.Button;
+import steve6472.nebula.component.impl.panel.AbsoluteLayout;
+import steve6472.nebula.component.impl.panel.GridLayout;
+import steve6472.nebula.component.impl.shape.Rectangle;
 import steve6472.nebula.component.propertytype.*;
 import steve6472.nebula.view.property.ChildProperty;
 import steve6472.nebula.view.property.Property;
+
+import java.util.*;
+import java.util.function.Supplier;
+
+import static steve6472.nebula.component.impl.TextComponent.findStyle;
 
 /**
  * Created by steve6472
@@ -24,7 +39,19 @@ import steve6472.nebula.view.property.Property;
 public class ImGuiDebug
 {
     private static ComponentBase explorerSelected = null;
+    private static final List<Runnable> afterExplorer = new ArrayList<>();
     private static final ImBoolean showComponentTypes = new ImBoolean(false);
+
+    private static final Map<String, Supplier<ComponentBase>> COMPONENT_CONSTRUCTORS = new LinkedHashMap<>();
+
+    static
+    {
+        COMPONENT_CONSTRUCTORS.put("AbsoluteLayout", AbsoluteLayout::new);
+        COMPONENT_CONSTRUCTORS.put("GridLayout", GridLayout::new);
+        COMPONENT_CONSTRUCTORS.put("Rectangle", Rectangle::new);
+        COMPONENT_CONSTRUCTORS.put("Button", Button::new);
+        COMPONENT_CONSTRUCTORS.put("TextComponent", TextComponent::new);
+    }
 
     public static void render()
     {
@@ -42,6 +69,11 @@ public class ImGuiDebug
                 explorer();
                 ImGui.endTabItem();
             }
+            if (ImGui.beginTabItem("Font Settings"))
+            {
+                fontSettings();
+                ImGui.endTabItem();
+            }
             ImGui.endTabBar();
         }
         ImGui.end();
@@ -50,6 +82,24 @@ public class ImGuiDebug
     public static void reload()
     {
 
+    }
+
+    private static void fontSettings()
+    {
+        BuiltInFlareRegistries.FONT_DEBUG_SETTINGS.listElements().forEach(ref -> {
+            Setting<?, ?> setting = ref.value();
+            if (setting instanceof BoolSetting boolSetting)
+            {
+                ImBoolean imBoolean = new ImBoolean(boolSetting.get());
+                ImGui.checkbox(boolSetting.key().toString(), imBoolean);
+                boolSetting.set(imBoolean.get());
+            } else
+            {
+                ImGui.textColored(0xff0000a0, "Unknown type");
+                ImGui.sameLine();
+                ImGui.textColored(0xff0000ff, setting.getClass().getSimpleName());
+            }
+        });
     }
 
     private static void explorer()
@@ -62,6 +112,12 @@ public class ImGuiDebug
         iterateForExplorer(Nebula.SCREEN);
         ImGui.endChild();
         ImGui.sameLine();
+
+        for (Runnable runnable : afterExplorer)
+        {
+            runnable.run();
+        }
+        afterExplorer.clear();
 
         ImGui.beginChild("item view", 0, -ImGui.getFrameHeightWithSpacing());
 
@@ -115,12 +171,14 @@ public class ImGuiDebug
         ImGui.endChild();
     }
 
+    // I'm too lazy to figure out what I did wrong
+    private static ComponentBase componentPopupFor = null;
     private static void iterateForExplorer(ComponentBase component)
     {
         int flags = ImGuiTreeNodeFlags.OpenOnArrow | ImGuiTreeNodeFlags.DrawLinesFull | ImGuiTreeNodeFlags.SpanAvailWidth | ImGuiTreeNodeFlags.OpenOnDoubleClick;
         flags |= explorerSelected == component ? ImGuiTreeNodeFlags.Selected : 0;
 
-        if (component.getChildren().isEmpty())
+        if (component.getChildren().isEmpty() || (component.getChildren().size() == 1 && component.getChildren().getFirst() instanceof HiddenComponent))
             flags |= ImGuiTreeNodeFlags.Leaf;
 
         String label = component.getClass().getSimpleName();
@@ -140,11 +198,78 @@ public class ImGuiDebug
         }
 
         boolean isOpen = ImGui.treeNodeEx("##" + component.hashCode(), flags, label);
-        if (ImGui.isItemHovered())
+
+        if (ImGui.isItemClicked(ImGuiMouseButton.Right))
+        {
+            ImGui.openPopup("component_popup");
+            componentPopupFor = component;
+        }
+
+        if (ImGui.beginPopup("component_popup"))
+        {
+            if (component == componentPopupFor)
+            {
+                // Remove button
+                if (component instanceof Screen) ImGui.beginDisabled();
+                if (ImGui.selectable("Remove"))
+                {
+                    afterExplorer.add(() -> {
+                        component.getParent().getChildren().remove(component);
+                        if (explorerSelected == component)
+                            explorerSelected = null;
+                    });
+                }
+                if (component instanceof Screen) ImGui.endDisabled();
+
+                // Move Up button
+                if (component.getParent() == null || component.getParent().getChildren().indexOf(component) <= 0) ImGui.beginDisabled();
+                if (ImGui.selectable("Move Up"))
+                {
+                    afterExplorer.add(() ->
+                    {
+                        int index = component.getParent().getChildren().indexOf(component);
+                        component.getParent().getChildren().remove(component);
+                        component.getParent().getChildren().add(index - 1, component);
+                        if (explorerSelected == component)
+                            explorerSelected = null;
+                    });
+                }
+                if (component.getParent() == null || component.getParent().getChildren().indexOf(component) <= 0) ImGui.endDisabled();
+
+                // Move Down button
+                if (component.getParent() == null || component.getParent().getChildren().indexOf(component) >= component.getParent().getChildren().size() - 1) ImGui.beginDisabled();
+                if (ImGui.selectable("Move Down"))
+                {
+                    afterExplorer.add(() ->
+                    {
+                        int index = component.getParent().getChildren().indexOf(component);
+                        component.getParent().getChildren().remove(component);
+                        component.getParent().getChildren().add(index + 1, component);
+                        if (explorerSelected == component)
+                            explorerSelected = null;
+                    });
+                }
+                if (component.getParent() == null || component.getParent().getChildren().indexOf(component) >= component.getParent().getChildren().size() - 1) ImGui.endDisabled();
+
+                ImGui.separatorText("Add Component");
+                COMPONENT_CONSTRUCTORS.forEach((componentName, constructor) ->
+                {
+                    if (ImGui.selectable(componentName))
+                    {
+                        ComponentBase newComponent = constructor.get();
+                        component.addComponent(newComponent);
+                    }
+                });
+            }
+
+            ImGui.endPopup();
+        }
+
+        if (ImGui.isItemHovered() || component == explorerSelected)
         {
             final int orangeBackgroundSize = 2;
-            ImGui
-                .getBackgroundDrawList()
+            ImDrawList drawList = ImGui.getBackgroundDrawList();
+            drawList
                 .addRectFilled(
                     component.actualX - orangeBackgroundSize,
                     component.actualY - orangeBackgroundSize,
@@ -152,8 +277,7 @@ public class ImGuiDebug
                     component.actualY + component.actualHeight + orangeBackgroundSize,
                     0x3030c0e0);
 
-            ImGui
-                .getBackgroundDrawList()
+            drawList
                 .addRectFilled(
                     component.actualX,
                     component.actualY,
@@ -163,10 +287,41 @@ public class ImGuiDebug
 
             Margin margin = component.getProperty(Properties.Layout.MARGIN).get();
 
-//            ImGui.getBackgroundDrawList()
+            int colPos = 0xc0e88600;
+            int colNeg = 0xc0343695;
 
-            //            ImGui.getBackgroundDrawList()
-//                .addRect(component.actualX, component.actualY, component.actualX + component.actualWidth, component.actualY + component.actualHeight, 0xff000000, 0, 2f);
+            drawList
+                .addRectFilled(
+                    component.actualX - margin.left().get(),
+                    component.actualY,
+                    component.actualX,
+                    component.actualY + component.actualHeight,
+                    margin.left().get() > 0 ? colPos : colNeg);
+
+            drawList
+                .addRectFilled(
+                    component.actualX,
+                    component.actualY - margin.top().get(),
+                    component.actualX + component.actualWidth,
+                    component.actualY,
+                    margin.top().get() > 0 ? colPos : colNeg);
+
+            drawList
+                .addRectFilled(
+                    component.actualX + component.actualWidth,
+                    component.actualY,
+                    component.actualX + component.actualWidth + margin.right().get(),
+                    component.actualY + component.actualHeight,
+                    margin.right().get() > 0 ? colPos : colNeg);
+
+            drawList
+                .addRectFilled(
+                    component.actualX,
+                    component.actualY + component.actualHeight,
+                    component.actualX + component.actualWidth,
+                    component.actualY + component.actualHeight + margin.bottom().get(),
+                    margin.bottom().get() > 0 ? colPos : colNeg);
+
         }
 
         if (ImGui.isItemClicked() && !ImGui.isItemToggledOpen())
@@ -176,6 +331,9 @@ public class ImGuiDebug
         {
             for (ComponentBase child : component.getChildren())
             {
+                if (child instanceof HiddenComponent)
+                    continue;
+
                 iterateForExplorer(child);
             }
             ImGui.treePop();
@@ -190,9 +348,9 @@ public class ImGuiDebug
             case ARGB obj ->
             {
                 float[] colors = ColorUtil.getColors(obj.value);
-                ImGui.colorEdit4("ARGB##" + property.hashCode(), colors, ImGuiColorEditFlags.NoInputs);
-                obj.value = ColorUtil.getColor(colors[0], colors[1], colors[2], colors[3]);
-                property.set(obj);
+                ImGui.colorEdit4("ARGB##" + property.hashCode(), colors, ImGuiColorEditFlags.NoInputs | ImGuiColorEditFlags.AlphaBar);
+                ARGB newObj = new ARGB(ColorUtil.getColor(colors[0], colors[1], colors[2], colors[3]));
+                property.set(newObj);
             }
             case Dimension obj ->
             {
@@ -245,6 +403,7 @@ public class ImGuiDebug
                 ImGui.inputText("##" + property.hashCode(), text);
                 property.set(text.get());
             }
+            case Text _ -> showTextProperty(property);
             case Margin obj -> showMarginProperty(obj);
             case Visibility obj -> enumSlider(property, obj);
             case HorizontalAlignment obj -> enumSlider(property, obj);
@@ -267,6 +426,69 @@ public class ImGuiDebug
         arr[0] = obj.ordinal();
         ImGui.sliderInt("##" + property.hashCode(), arr, 0, values.length - 1, values[arr[0]].name());
         property.set(values[arr[0]]);
+    }
+
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    private static <T extends Enum<T>> T enumSlider(T obj, Class<T> type, String label)
+    {
+        Enum[] values = type.getEnumConstants();
+        int[] arr = new int[1];
+        arr[0] = obj.ordinal();
+        ImGui.sliderInt(label, arr, 0, values.length - 1, values[arr[0]].name());
+        return (T) values[arr[0]];
+    }
+
+
+    private static void showTextProperty(Property<Text> property)
+    {
+        Text obj = property.get();
+
+        ImGui.separatorText("Text");
+
+        ImString text = new ImString(obj.parts().getFirst().text());
+        text.resize(64);
+        ImGui.inputText("Message##" + property.hashCode(), text);
+
+        float[] size = new float[] {obj.parts().getFirst().size()};
+        ImGui.dragFloat("Size##" + property.hashCode(), size, 0.4f);
+
+        ImGui.separatorText("Text Part");
+
+        float[] textSize = new float[] {obj.textSize()};
+        ImGui.dragFloat("Text Size##" + property.hashCode(), textSize, 0.4f);
+
+        float[] maxWidth = new float[] {obj.maxWidth()};
+        ImGui.dragFloat("Max Width##" + property.hashCode(), maxWidth, 0.4f);
+
+        float[] maxHeight = new float[] {obj.maxHeight()};
+        ImGui.dragFloat("Max Height##" + property.hashCode(), maxHeight, 0.4f);
+
+        Anchor2D anchor = enumSlider(obj.anchor(), Anchor2D.class, "Anchor##" + property.hashCode());
+        Align align = enumSlider(obj.align(), Align.class, "Align##" + property.hashCode());
+
+        float[] lineGapOffset = new float[] {obj.lineGapOffset()};
+        ImGui.dragFloat("Line Hap Offset##" + property.hashCode(), lineGapOffset, 0.4f);
+
+        ImBoolean forceSingleLine = new ImBoolean(obj.forceSingleLine());
+        ImGui.checkbox("Force Single Line##" + property.hashCode(), forceSingleLine);
+
+        VerticalAnchorMode verticalAnchor = enumSlider(obj.verticalAnchor(), VerticalAnchorMode.class, "Vertical Anchor Mode##" + property.hashCode());
+
+        property.set(new Text(
+            new ArrayList<>(
+                List.of(
+                    new TextPart(text.get(), findStyle(NebulaConstants.key("tiny_pixie2")))
+                )
+            ),
+            textSize[0],
+            maxWidth[0],
+            maxHeight[0],
+            anchor,
+            align,
+            lineGapOffset[0],
+            forceSingleLine.get(),
+            verticalAnchor
+        ));
     }
 
     private static void showMarginProperty(Margin obj)

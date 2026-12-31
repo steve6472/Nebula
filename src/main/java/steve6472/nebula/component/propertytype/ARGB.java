@@ -8,11 +8,11 @@ package steve6472.nebula.component.propertytype;
  */
 public class ARGB
 {
-    public int value;
+    public final int value;
 
     public ARGB()
     {
-
+        value = 0;
     }
 
     public ARGB(int argb)

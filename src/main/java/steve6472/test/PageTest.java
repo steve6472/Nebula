@@ -2,10 +2,14 @@ package steve6472.test;
 
 import steve6472.nebula.component.ComponentBase;
 import steve6472.nebula.component.Properties;
+import steve6472.nebula.component.impl.TextComponent;
+import steve6472.nebula.component.impl.button.Button;
 import steve6472.nebula.component.impl.panel.AbsoluteLayout;
 import steve6472.nebula.component.impl.panel.GridLayout;
 import steve6472.nebula.component.impl.shape.Rectangle;
 import steve6472.nebula.component.propertytype.*;
+import steve6472.nebula.component.template.ButtonTemplate;
+import steve6472.nebula.component.template.EmptyTemplate;
 
 /**
  * Created by steve6472
@@ -51,7 +55,7 @@ public class PageTest
         testStretchTangle.getProperty(Properties.Appearance.THICKNESS).set(2);
         testStretchTangle.getProperty(Properties.Layout.COLUMN).set(0);
         testStretchTangle.getProperty(Properties.Layout.ROW).set(1);
-        testStretchTangle.getProperty(Properties.Appearance.FILL).set(new ARGB(0xff80f080));
+        testStretchTangle.getProperty(Properties.Appearance.FILL).set(new ARGB(0xff4e4e4e));
         testStretchTangle.getProperty(Properties.Layout.MARGIN).get().setUniform(30);
 
         for (HorizontalAlignment horizontalAlignment : HorizontalAlignment.values())
@@ -91,7 +95,7 @@ public class PageTest
         scaledRectangle.getProperty(Properties.Layout.WIDTH).set(Dimension.width(false, 50));
         scaledRectangle.getProperty(Properties.Layout.HEIGHT).set(Dimension.height(false, 20));
         scaledRectangle.getProperty(Properties.Appearance.THICKNESS).set(2);
-        scaledRectangle.getProperty(Properties.Layout.LEFT).set(6);
+        scaledRectangle.getProperty(Properties.Layout.LEFT).set(250);
         scaledRectangle.getProperty(Properties.Layout.TOP).set(6);
 
         AbsoluteLayout nestedLayout = new AbsoluteLayout();
@@ -102,5 +106,14 @@ public class PageTest
         nestedLayout.getProperty(Properties.Layout.LEFT).set(100);
         nestedLayout.getProperty(Properties.Layout.TOP).set(20);
         nestedLayout.getProperty(Properties.Appearance.BACKGROUND).set(new ARGB(0xff303030));
+
+        TextComponent text = new TextComponent();
+        nestedLayout.addComponent(text);
+
+        Button button = new Button();
+        absoluteLayout.addComponent(button);
+
+        button.getProperty(Properties.Layout.WIDTH).set(Dimension.width(false, 50));
+        button.getProperty(Properties.Layout.HEIGHT).set(Dimension.height(false, 20));
     }
 }
